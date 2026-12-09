@@ -1,6 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { connect } from "node:net";
 import { spawn } from "node:child_process";
 import { mkdtemp, symlink, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -95,6 +96,15 @@ test("A6: one log line per request, without the request text", async (t) => {
   }
   await send(await start(t, answering("x".repeat(500))), "привет");
   assert.equal(lastLog().raw.length, 200);
+});
+
+test("A13: a client that hangs up is not a server error", async (t) => {
+  const { port } = new URL(await start(t));
+  const before = log.mock.callCount();
+  const socket = connect(Number(port), "127.0.0.1");
+  socket.write("POST /api/triage HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n{", () => setTimeout(() => socket.destroy(), 20));
+  while (log.mock.callCount() === before) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(lastLog().outcome, "client_aborted");
 });
 
 test("A7: static files and unknown routes", async (t) => {

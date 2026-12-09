@@ -103,6 +103,14 @@ for (const honorAbort of [true, false]) {
   });
 }
 
+test("C6: a silent server ends with a connection message", async () => {
+  const { fetch } = gated({ honorAbort: true });
+  const screen = {};
+  const view = { clear: () => {}, ready: () => {}, message: (text) => { screen.text = text; } };
+  await createTriageClient({ fetch, view, timeoutMs: 20 }).submit("a");
+  assert.equal(screen.text, "Нет связи с сервером. Проверьте подключение и повторите.");
+});
+
 test("C5: request id is shown on failure", async () => {
   const { screen, client } = setup(async () => failure("timeout"));
   await client.submit("a");

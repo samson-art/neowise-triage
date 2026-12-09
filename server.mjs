@@ -97,7 +97,8 @@ export function createApp({ classify = mockClassify } = {}) {
     try {
       [status, body] = await triage(classify, request, entry);
     } catch (error) {
-      [status, body] = [500, { status: "server_error" }];
+      // тело не дочитано: клиент оборвал запрос, это не ошибка сервера
+      [status, body] = request.complete ? [500, { status: "server_error" }] : [400, { status: "client_aborted" }];
       entry.error = String(error?.message);
     }
     console.error(JSON.stringify({ ...entry, outcome: body.status, durationMs: Date.now() - began }));

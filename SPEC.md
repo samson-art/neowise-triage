@@ -48,7 +48,7 @@
 
 ## Обсервабилити и DX
 
-- Одна JSON-строка в stderr на каждый `POST /api/triage`: `requestId`, `outcome` (`ready`, `manual_review`, `invalid_input`, `server_error`), `durationMs`, `textLength`.
+- Одна JSON-строка в stderr на каждый `POST /api/triage`: `requestId`, `outcome` (`ready`, `manual_review`, `invalid_input`, `server_error`, `client_aborted`), `durationMs`, `textLength`.
 - При сбое модели добавляются `reason`, сообщение ошибки и сырой ответ до 200 символов. Текст заявки не пишем, но он может попасть в эти два поля: для реальной модели их отключить или маскировать.
 - Метрики считаются из логов командой из README. `/metrics`, Sentry и `/healthz` нет.
 - `package.json` без зависимостей: `npm start`, `npm test`, `npm run dev` (`node --watch`).
@@ -78,6 +78,7 @@
 | A9 | `topic` вне белого списка (`"refund"`): `manual_review`. Проверяет белый список, а не устойчивость модели к инъекции |
 | A10 | «глухой» `classify` игнорирует сигнал: `manual_review` быстрее 600 мс, `reason: timeout` |
 | A11 | запуск `server.mjs` по симлинку: сервер пишет свой адрес; при занятом порте выходит с подсказкой про `PORT` |
+| A13 | клиент оборвал отправку тела: исход `client_aborted`, не `server_error` |
 | A12 | связка: `triage-client.mjs` с настоящим `createApp()`: успех и `[bad-topic]` дают на экране ожидаемое |
 
 ### `test/client.test.mjs`: логика страницы с заглушками `fetch` и `view`
@@ -88,6 +89,7 @@
 | C2 | каждый вид сбоя из таблицы: своё сообщение, черновик очищен |
 | C3 | пустой ввод во время идущего запроса: новый `fetch` не вызван, поздний ответ экран не меняет |
 | C4 | первый ответ приходит позже второго: на экране второй. Два варианта заглушки: слушается `abort` и игнорирует его |
+| C6 | сервер молчит дольше 5 с: сообщение о связи |
 | C5 | при `manual_review` показан код обращения |
 
 ### Порядок

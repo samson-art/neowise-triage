@@ -12,7 +12,7 @@ const NETWORK = "Нет связи с сервером. Проверьте по�
 const REJECTED = "Заявка не принята. Проверьте текст: он не должен быть пустым или больше 100 КБ.";
 const SERVER = "Ошибка сервера. Разберите заявку вручную.";
 
-export function createTriageClient({ fetch, view }) {
+export function createTriageClient({ fetch, view, timeoutMs = 5000 }) {
   let current;
   return {
     async submit(text) {
@@ -23,6 +23,8 @@ export function createTriageClient({ fetch, view }) {
 
       let reply = null;
       let body = null;
+      // не AbortSignal.any: его нет в Node 20.0–20.2
+      const timer = setTimeout(() => mine.abort(), timeoutMs);
       try {
         reply = await fetch("/api/triage", {
           method: "POST",
@@ -32,7 +34,9 @@ export function createTriageClient({ fetch, view }) {
         });
         body = await reply.json();
       } catch {
-        // нет reply: сеть; есть reply без body: не JSON
+        // нет reply: сеть или таймаут; есть reply без body: не JSON
+      } finally {
+        clearTimeout(timer);
       }
       // устаревший ответ мог прийти и разобраться уже после abort
       if (mine !== current) return;
